@@ -14,14 +14,14 @@ import re as _re
 def _clean(t: str) -> str:
     return _re.sub(r"\s+", " ", _re.sub(r"<\|[^|>]*\|>", "", t or "")).strip()
 
-def _stt_once(audio: bytes, filename: str, mime: str):
+def _stt_once(audio: bytes, filename: str, mime: str, language: str = ""):
 
     if not C.GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY not set")
     r = httpx.post("https://api.groq.com/openai/v1/audio/transcriptions",
                    headers={"Authorization": f"Bearer {C.GROQ_API_KEY}"},
                    files={"file": (filename, audio, mime or "audio/webm")},
-                   data={"model": "whisper-large-v3", "response_format": "verbose_json", "temperature": "0", "prompt": HINT},
+                   data={"model": "whisper-large-v3", "response_format": "verbose_json", "temperature": "0", "prompt": HINT, **({"language": language} if language else {})},
                    timeout=60)
     r.raise_for_status()
     j = r.json()
@@ -38,6 +38,10 @@ def stt(audio: bytes, filename: str = "a.webm", mime: str = "audio/webm"):
     best = None
     for _ in range(3):
         text, lang, ok, avg = _stt_once(audio, filename, mime)
+        if lang.lower() not in ("tamil", "ta", "english", "en", ""):
+            # Whisper sometimes labels accented Tamil/Tanglish as Hindi etc. Our users speak Tamil or English,
+            # so re-read it as Tamil instead of accepting a Devanagari transcript.
+            text, lang, ok, avg = _stt_once(audio, filename, mime, "ta")
         if best is None or (ok, avg) > (best[2], best[3]):
             best = (text, lang, ok, avg)
         if ok:
