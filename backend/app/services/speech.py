@@ -78,6 +78,23 @@ def translate(text: str, src: str, tgt: str) -> str:
     return chat([{"role": "system", "content": f"Translate from {names[src]} to {names[tgt]}. Output only the translation. Keep personal names unchanged. Keep it simple and warm."},
                  {"role": "user", "content": text}], temperature=0.1)
 
+def to_tamil(text_en: str) -> str:
+    """English reply to Tamil. If the translator leaves a stray English word that was not in the source
+    (e.g. a glitch like 'aspire'), retry once with the LLM translator and prefer the cleaner result."""
+    ta = translate(text_en, "en", "ta")
+    src = {w.lower() for w in _re.findall(r"[A-Za-z]+", text_en)}
+    def stray(t): return [w for w in _re.findall(r"[A-Za-z]{2,}", t) if w.lower() not in src]
+    if stray(ta):
+        try:
+            from .llm import chat
+            alt = chat([{"role": "system", "content": "Translate from English to Tamil. Output only the Tamil translation, in natural, warm, simple Tamil. Keep personal names unchanged. Do not leave any English words except names."},
+                        {"role": "user", "content": text_en}], temperature=0.1)
+            if alt and len(stray(alt)) < len(stray(ta)):
+                ta = alt
+        except Exception:
+            pass
+    return ta
+
 async def tts(text: str, tamil: bool) -> bytes:
     voice = "ta-IN-PallaviNeural" if tamil else "en-IN-NeerjaNeural"
     buf = io.BytesIO()

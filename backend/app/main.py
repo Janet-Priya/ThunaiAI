@@ -82,7 +82,7 @@ async def turn(bg: BackgroundTasks, audio: UploadFile = File(None), text: str = 
         if r["alert"]:
             log_alert("legacy_distress", r["alert"])
         try:
-            reply = speech.translate(r["reply_en"], "en", "ta") if tamil else r["reply_en"]
+            reply = speech.to_tamil(r["reply_en"]) if tamil else r["reply_en"]
         except Exception:
             reply = r["reply_en"]
         return await reply_payload(heard, reply, tamil, status="legacy_saved" if r["saved"] else "legacy",
@@ -100,7 +100,7 @@ async def turn(bg: BackgroundTasks, audio: UploadFile = File(None), text: str = 
         reply_en = safety.REDIRECT_EN
     bg.add_task(extract.run, en, heard, "ta" if tamil else "en")
     try:
-        reply = speech.translate(reply_en, "en", "ta") if tamil else reply_en
+        reply = speech.to_tamil(reply_en) if tamil else reply_en
     except Exception as e:
         raise HTTPException(502, f"Translation error: {e}")
     return await reply_payload(heard, reply, tamil, status="ok", english=en, memories=[m["text"] for m in mems])
