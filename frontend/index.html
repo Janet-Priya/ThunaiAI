@@ -95,6 +95,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
 .card h3{font-size:19px;margin-bottom:10px}
 svg text{font-family:var(--sans)}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 #tbox{display:flex;gap:8px;margin-top:10px}#tbox[hidden]{display:none}
 .tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:var(--paper2);border-radius:999px;padding:6px 12px;font-size:14px}
 .al{display:flex;gap:10px;padding:10px 12px;border-radius:12px;margin:8px 0;background:#f9e4dc;font-size:14px;line-height:1.4}
@@ -132,7 +133,7 @@ svg text{font-family:var(--sans)}
     </button>
   </div>
   <div class="state" id="pst"></div>
-  <div style="text-align:center;margin-top:4px"><button class="chip" id="ttog" onclick="$('tbox').hidden=!$('tbox').hidden;if(!$('tbox').hidden)$('ttxt').focus()">Prefer to type?</button></div>
+  <div style="text-align:center;margin-top:4px"><button class="chip" id="atog" onclick="setAuto(!auto)" aria-pressed="false">Hands-free: off</button> <button class="chip" id="ttog" onclick="$('tbox').hidden=!$('tbox').hidden;if(!$('tbox').hidden)$('ttxt').focus()">Prefer to type?</button></div>
   <form id="tbox" hidden onsubmit="return sendText(event)"><input class="txt" id="ttxt" style="margin:0" placeholder="Type in தமிழ் or English" autocomplete="off"><button class="btn" type="submit">Send</button></form>
   <div class="card" id="flowcard" hidden>
     <div class="cap">Message for someone you love</div>
@@ -245,16 +246,24 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.t=='c')loadC();if(b.dataset.t=='l')loadL()});
 
 /* ---------- recording with live level ---------- */
-async function record(btn,onLevel,onDone){
+async function record(btn,onLevel,onDone,opts){
   if(btn._r){btn._r.stop();return}
   let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}
   catch(e){alert('The microphone needs permission, and this page must be opened on localhost or HTTPS.');return}
-  const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=256;
-  ac.createMediaStreamSource(s).connect(an);const buf=new Uint8Array(an.frequencyBinCount);let live=true;
-  (function tick(){if(!live)return;an.getByteFrequencyData(buf);let v=0;for(const x of buf)v+=x;onLevel(Math.min(1,v/buf.length/90));requestAnimationFrame(tick)})();
+  const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=256;if(ac.state==='suspended')ac.resume();
+  ac.createMediaStreamSource(s).connect(an);const buf=new Uint8Array(an.frequencyBinCount),td=new Uint8Array(an.fftSize);let live=true,heard=false,noSpeech=false,floor=0,lastV=0;const t0=performance.now();
+  (function tick(){if(!live)return;an.getByteFrequencyData(buf);let v=0;for(const x of buf)v+=x;onLevel(Math.min(1,v/buf.length/90));
+    if(opts){an.getByteTimeDomainData(td);let sq=0;for(const x of td){const d=(x-128)/128;sq+=d*d}
+      const rms=Math.sqrt(sq/td.length),now=performance.now();
+      if(now-t0<500){floor=Math.max(floor,rms)}
+      else{const thr=Math.max(.025,floor*2.2+.01);if(rms>thr){heard=true;lastV=now}
+        if(heard&&now-lastV>opts.silenceMs&&btn._r)btn._r.stop();
+        else if(!heard&&now-t0>opts.waitMs&&btn._r){noSpeech=true;btn._r.stop()}}
+      if(now-t0>opts.maxMs&&btn._r)btn._r.stop()}
+    requestAnimationFrame(tick)})();
   const chunks=[],r=new MediaRecorder(s);btn._r=r;btn.classList.add('rec');
   r.ondataavailable=e=>chunks.push(e.data);
-  r.onstop=()=>{live=false;ac.close();s.getTracks().forEach(t=>t.stop());btn._r=null;btn.classList.remove('rec');onLevel(0);onDone(new Blob(chunks,{type:r.mimeType}))};
+  r.onstop=()=>{live=false;ac.close();s.getTracks().forEach(t=>t.stop());btn._r=null;btn.classList.remove('rec');onLevel(0);const b=new Blob(chunks,{type:r.mimeType});b.noSpeech=noSpeech||(!!opts&&!heard);onDone(b)};
   r.start();
 }
 const lvl=v=>{['r1','r2','r3'].forEach((id,i)=>{$(id).style.transform=`scale(${1+v*(.18-i*.04)})`});$('mic').style.transform=`scale(${1+v*.08})`};
@@ -282,27 +291,42 @@ function showTurn(j){
   $('mems').innerHTML=(j.memories||[]).slice(0,3).map(m=>`<div class="thread"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c4-8 12 8 16 0"/></svg>I remembered: ${esc_(m)}</div>`).join('');
   $('pst').textContent=j.status=='unclear'?'I could not hear that well. Please try again.':'';
   renderFlow(j);
-  new Audio(j.audio_url).play().catch(()=>{});
+  replyDone=new Promise(res=>{try{const a=new Audio(j.audio_url);a.onended=res;a.onerror=res;a.play().catch(()=>setTimeout(res,1500))}catch(e){res()}});
+  return replyDone;
 }
+let replyDone=Promise.resolve();
 function reveal(text){const p=$('bot');p.innerHTML='';
   const w=text.split(/(\s+)/);w.forEach(t=>{const s=document.createElement('span');s.textContent=t;p.appendChild(s)});
   [...p.children].forEach((s,i)=>setTimeout(()=>s.classList.add('on'),i*75))}
 let flowState='idle';
 function setBusy(b){$('mic').classList.toggle('busy',b);$('stage').classList.toggle('idle',!b);$('orblbl').textContent=b?'LISTENING…':(flowState==='record'?'SAY YOUR MESSAGE':'SPEAK')}
-$('mic').onclick=()=>{
+let auto=false,emptyRuns=0,micBusyAuto=false;
+function setAuto(on){auto=on;emptyRuns=0;const c=$('atog');c.textContent=on?'Hands-free: on':'Hands-free: off';c.classList.toggle('on',on);
+  if(on){if(!$('mic')._r&&!$('mic').classList.contains('busy')&&!micBusyAuto)turn()}
+  else if($('mic')._r){$('mic')._r.stop()}}
+function turn(){
   if($('mic').classList.contains('busy'))return;
-  if(!$('mic')._r){$('orblbl').textContent=flowState==='record'?'TAP WHEN DONE':'TAP WHEN DONE';$('stage').classList.remove('idle');$('pst').textContent='I am listening…'}
+  const rec=flowState==='record',opts=auto?{silenceMs:rec?3500:2000,waitMs:rec?15000:9000,maxMs:rec?180000:60000}:undefined;
+  if(!$('mic')._r){$('orblbl').textContent=auto?'SPEAK, I AM LISTENING':'TAP WHEN DONE';$('stage').classList.remove('idle');$('pst').textContent='I am listening…'}
   record($('mic'),lvl,async blob=>{
+    if(blob.noSpeech){emptyRuns++;$('stage').classList.add('idle');setBusy(false);
+      if(emptyRuns>=2){setAuto(false);$('pst').textContent='I did not hear anything, so I have paused. Tap the circle when you wish to talk.'}
+      else if(auto){$('pst').textContent='Still here. Speak whenever you are ready.';micBusyAuto=true;setTimeout(()=>{micBusyAuto=false;if(auto)turn()},600)}
+      else $('pst').textContent='';
+      return}
+    emptyRuns=0;
     setBusy(true);$('pst').textContent='One moment…';
-    const fd=new FormData();fd.append('audio',blob,'a.webm');
+    const fd=new FormData();fd.append('audio',blob,'a.webm');let done=Promise.resolve();
     try{const r=await fetch('/api/turn',{method:'POST',body:fd});
       if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
       const j=await r.json();
-      showTurn(j);
-    }catch(e){$('pst').textContent=e.message}
+      done=showTurn(j);
+    }catch(e){$('pst').textContent=e.message;setAuto(false)}
     setBusy(false);$('stage').classList.add('idle');
-  });
-};
+    if(auto){micBusyAuto=true;await done;await new Promise(r=>setTimeout(r,500));micBusyAuto=false;if(auto)turn()}
+  },opts);
+}
+$('mic').onclick=()=>{if(auto&&!$('mic')._r&&!micBusyAuto){setAuto(false);return}turn()};
 async function sendText(e){e.preventDefault();const t=$('ttxt').value.trim();if(!t)return false;$('ttxt').value='';
   setBusy(true);$('pst').textContent='One moment…';const fd=new FormData();fd.append('text',t);
   try{const r=await fetch('/api/turn',{method:'POST',body:fd});if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(x){}throw new Error(m)}
