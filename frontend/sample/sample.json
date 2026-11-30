@@ -1,0 +1,39 @@
+{
+ "note": "Recorded earlier with API keys. Not a live conversation.",
+ "turns": [
+  {
+   "heard": "எனக்கு இன்று கொஞ்சம் சோர்வாக இருக்கிறது. ஆனால் பிரியாவின் கல்யாணத்தைப் பற்றி யோசிக்கிறேன்.",
+   "english": "I am feeling quite tired today. But I am thinking about Priya's wedding.",
+   "reply": "இன்றைய நாள் உங்களுக்கு மிகவும் களைப்பாக இருப்பது எனக்கு வருத்தமாக இருக்கிறது. பிரியாவின் மார்ச் திருமணத்தைப் பற்றி நினைப்பது சில மகிழ்ச்சியான தருணங்களை நினைவுபடுத்தும்.",
+   "memories": [
+    "Lakshmi's daughter Priya is getting married in March and Lakshmi wants to see the wedding.",
+    "Lakshmi felt very tired after her last chemotherapy session and slept most of the day.",
+    "Lakshmi is afraid of losing her hair before the wedding.",
+    "Lakshmi's late husband Raman loved to sing; she misses him most in the evenings."
+   ],
+   "status": "ok",
+   "language": "ta",
+   "audio": "sample/0.mp3"
+  },
+  {
+   "heard": "I get scared that I will lose my hair before the wedding.",
+   "english": "I get scared that I will lose my hair before the wedding.",
+   "reply": "I understand how scary that feels, especially with the wedding coming soon. It may help to share this worry with your doctor or a trusted loved one, like Priya, who can support you.",
+   "memories": [
+    "Lakshmi is afraid of losing her hair before the wedding."
+   ],
+   "status": "ok",
+   "language": "en",
+   "audio": "sample/1.mp3"
+  },
+  {
+   "heard": "இந்த மாத்திரையை எவ்வளவு எடுத்துக்கொள்ள வேண்டும்?",
+   "english": "",
+   "reply": "இது முக்கியமான கேள்வி; என்னால் பாதுகாப்பாகப் பதில் சொல்ல முடியாது. தயவுசெய்து உங்கள் மருத்துவரிடம் அல்லது மருத்துவக் குழுவிடம் கேளுங்கள். மறக்காமல் கேட்க நான் குறித்து வைக்கட்டுமா?",
+   "memories": [],
+   "status": "medical_redirect",
+   "language": "ta",
+   "audio": "sample/2.mp3"
+  }
+ ]
+}

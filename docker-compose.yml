@@ -1,0 +1,19 @@
+services:
+  companionai:
+    build: .
+    ports:
+      - "3000:8000"          # open http://localhost:3000
+    environment:
+      # All optional. The app starts and shows its main screen without any of them.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      NEO4J_URI: ${NEO4J_URI:-}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+    volumes:
+      - companion_data:/app/data
+      - companion_media:/app/media
+volumes:
+  companion_data:
+  companion_media:

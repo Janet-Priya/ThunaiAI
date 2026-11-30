@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Thunai (துணை) — CompanionAI</title>
+<style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans Tamil","Noto Sans",system-ui,sans-serif;color:#2a2622}
+.s{width:1280px;height:720px;padding:48px 80px;background:#f5efe3;page-break-after:always;position:relative;overflow:hidden}
+.s:last-child{page-break-after:auto}
+h1{font-family:"Noto Serif Tamil","Noto Serif",Georgia,serif;font-weight:500;font-size:46px;margin:0 0 6px;color:#1f5c5a}
+h2{font-family:"Noto Serif",Georgia,serif;font-weight:500;font-size:38px;margin:0 0 20px;color:#1f5c5a}
+.k{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#8a7f70;margin-bottom:14px}
+p,li{font-size:23px;line-height:1.45;margin:0 0 12px}ul{margin:0;padding-left:26px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:20px}.c{background:#fffaf1;border:1px solid #e3d8c3;border-radius:18px;padding:16px 22px}
+.c h3{margin:0 0 6px;font-size:22px;color:#1f5c5a}.c p,.c li{font-size:18px;margin-bottom:8px}
+.big{font-family:"Noto Serif",Georgia,serif;font-size:30px;line-height:1.4;color:#1f5c5a}
+table{border-collapse:collapse;width:100%}td,th{font-size:18px;text-align:left;padding:8px 12px;border-bottom:1px solid #e3d8c3;vertical-align:top}th{color:#8a7f70;font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+.f{position:absolute;left:80px;bottom:28px;font-size:13px;color:#8a7f70}
+</style></head><body>
+
+<section class="s" style="display:flex;flex-direction:column;justify-content:center">
+<div class="k">Scaler × Wispr Flow · Build for Bharat</div>
+<h1 style="font-size:84px">துணை · Thunai</h1>
+<div class="big" style="margin:10px 0 30px">A voice-first Tamil and English companion for people living with cancer, and a way to leave words for the people they love.</div>
+<p>Speaks Tamil, English and a mix. Remembers her story. Tells the family how she is really doing. Keeps her own recorded voice for the day it matters.</p>
+</section>
+
+<section class="s"><div class="k">The problem</div><h2>Illness is lonely, and the words that matter go unsaid</h2>
+<div class="g"><div class="c"><h3>Patients</h3><ul><li>Most cancer care is in clinics for minutes at a time; the rest of the day is spent at home, often anxious and alone.</li><li>Many patients, especially older women in Tamil-speaking families, are not comfortable typing or using English apps.</li></ul></div>
+<div class="c"><h3>Families and caregivers</h3><ul><li>They only see how she is when they are in the room, and she often says "I am fine".</li><li>Fear, low mood and distress go unnoticed until they are serious.</li></ul></div>
+<div class="c"><h3>The unsaid</h3><ul><li>Many parents want to leave a message for a wedding, a birth or a hard day, and never record one.</li><li>Existing "legacy" products are English-first and Western, and none is built for India.</li></ul></div>
+<div class="c"><h3>The gap</h3><p>No tool combines voice in Tamil, long-term memory of her own life, a calm trend view for caregivers, and a consent-first message that is never written for her.</p></div></div></section>
+
+<section class="s"><div class="k">The solution</div><h2>Three layers on one voice screen</h2>
+<div class="g" style="grid-template-columns:1fr 1fr 1fr">
+<div class="c"><h3>1 · Talk</h3><p>She taps one circle and speaks in Tamil, English or both. It listens, replies in her language, and speaks back. Large text, no menus.</p></div>
+<div class="c"><h3>2 · Remember and care</h3><p>It recalls what she said before (her daughter, her fear of hair loss, an upcoming wedding). Each turn adds mood and topic to a care-team dashboard with gentle alerts.</p></div>
+<div class="c"><h3>3 · Legacy messages</h3><p>By voice, she records a message for a person and a day, an occasion, or "only if I cannot be reached". She hears the details read back and confirms before anything is saved.</p></div></div>
+<p style="margin-top:26px"><b>Hard rules, enforced in code:</b> the AI never writes words in her voice. Everything is opt-in and can be changed or deleted. It is not a legal will. Silence alone never triggers delivery.</p></section>
+
+<section class="s"><div class="k">Who it is for · how many</div><h2>Patients first, caregivers as the second user</h2>
+<div class="g"><div class="c"><h3>Primary user</h3><p>Adults with cancer at home, starting with Tamil-speaking patients and elders who prefer speaking to typing.</p></div>
+<div class="c"><h3>Second user</h3><p>The family member or care team who reads the dashboard and is one of two trusted contacts.</p></div>
+<div class="c"><h3>Scale (to be verified before submission)</h3><p>India records on the order of 1.4 to 1.5 million new cancer cases a year (ICMR-NCRP estimates), so tens of lakhs of people are living with cancer at any time. Tamil speakers are roughly 5 to 6 percent of the population.</p></div>
+<div class="c"><h3>Why it extends beyond cancer</h3><p>The same product serves palliative care, chronic illness and elderly people who live alone, with different seed content.</p></div></div>
+<div class="f">Figures are public estimates and should be re-checked against the latest ICMR-NCRP and Census data before use.</div></section>
+
+<section class="s"><div class="k">How it works</div><h2>Tamil in, English reasoning, Tamil out</h2>
+<table><tr><th>Step</th><th>What happens</th><th>With</th></tr>
+<tr><td>1 Listen</td><td>Browser records speech; transcription with a confidence score</td><td>Groq Whisper large-v3</td></tr>
+<tr><td>2 Translate</td><td>Tamil to English so the model reasons in English only</td><td>Sarvam Translate (LLM fallback)</td></tr>
+<tr><td>3 Recall</td><td>Meaning search over her past memories, plus people and relations from a graph</td><td>XLM-R embeddings, ChromaDB, Neo4j</td></tr>
+<tr><td>4 Reply</td><td>Warm, short reply grounded in what she told us; medical and crisis rules run first</td><td>open-weight LLM on Groq</td></tr>
+<tr><td>5 Speak</td><td>Reply translated back and spoken in Tamil or English</td><td>edge-tts</td></tr>
+<tr><td>6 Learn</td><td>In the background: mood, topic, facts and relations feed the dashboard</td><td>SQLite, APScheduler</td></tr></table>
+<p style="margin-top:18px;font-size:19px">FastAPI backend, one static HTML front end, everything starts with <b>docker compose up</b>. No proprietary model APIs are required.</p></section>
+
+<section class="s"><div class="k">Safety by design</div><h2>Built to be careful with a vulnerable user</h2>
+<div class="g"><div class="c"><h3>Crisis and medical</h3><ul><li>Tamil and English crisis phrases return a fixed, caring reply with Tele-MANAS 14416 and 112, and never depend on any external service.</li><li>Dosage and diagnosis questions are redirected to her care team; output is filtered.</li></ul></div>
+<div class="c"><h3>Legacy messages</h3><ul><li>Nothing is saved until she says yes after a read-back.</li><li>Only her recording or her typed words are ever delivered.</li><li>The "if I cannot be reached" option needs a check-in ladder and both trusted contacts to confirm.</li></ul></div>
+<div class="c"><h3>Privacy</h3><ul><li>Legacy message content is never fed into memory or analysis.</li><li>Recordings are not publicly served; recipients use a private tokenised link.</li></ul></div>
+<div class="c"><h3>Honest limits</h3><p>This is a prototype: single patient, no login yet, Tamil translation is fair not perfect, and it is a companion, not a doctor or a legal will.</p></div></div></section>
+
+<section class="s"><div class="k">Dependencies</div><h2>What it relies on, and what happens if it gets costly or stops</h2>
+<table><tr><th>Depends on</th><th>If costly or stopped</th></tr>
+<tr><td>Groq (speech-to-text and language model)</td><td>The app tells the user "key not set" or "service unavailable" instead of failing. Crisis replies still work. Swap path: self-hosted Whisper and an open-weight model on one GPU, since the code talks to a standard OpenAI-style API.</td></tr>
+<tr><td>Sarvam Translate</td><td>Automatic fallback to LLM translation, already built. Lower Tamil quality.</td></tr>
+<tr><td>Neo4j Aura</td><td>Automatic fallback to an in-memory graph; memory search in ChromaDB continues. Self-hosted Neo4j is an option.</td></tr>
+<tr><td>edge-tts</td><td>Replies still appear as large text; voice can move to Sarvam or an open Tamil voice.</td></tr>
+<tr><td>Cost per conversation</td><td>One transcription, two translations and one or two model calls per turn. Cost per turn is to be measured; free tiers cover a pilot.</td></tr></table></section>
+
+<section class="s"><div class="k">Launch plan</div><h2>Start narrow, earn trust, then grow</h2>
+<div class="g"><div class="c"><h3>Now · prototype</h3><p>Public repo, one-command Docker start, demo with a simulated patient and consented recordings.</p></div>
+<div class="c"><h3>Next · pilot</h3><p>Partner with one cancer support group or palliative-care NGO in Tamil Nadu. Small pilot with consenting patients and caregivers; clinician review of the safety rules.</p></div>
+<div class="c"><h3>Then · build the basics</h3><p>Login and consent records, per-patient data, hospital-safe hosting, a Tamil-tuned speech model, and phone-first layout with WhatsApp delivery of messages.</p></div>
+<div class="c"><h3>Later · extend</h3><p>More Indian languages, palliative and elder care, and a caregiver app. Fund through NGO and hospital partnerships, never through selling patient data.</p></div></div></section>
+
+<section class="s" style="display:flex;flex-direction:column;justify-content:center">
+<div class="k">In one line</div>
+<div class="big" style="font-size:44px">Not a deadbot. A companion that listens in her language, tells her family the truth about how she is, and keeps her own voice for the day it matters.</div>
+<p style="margin-top:30px">Repository and demo video links go here.</p></section>
+</body></html>

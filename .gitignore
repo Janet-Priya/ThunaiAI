@@ -1,0 +1,7 @@
+.env
+.venv/
+data/
+media/
+.playwright-cli/
+__pycache__/
+*.pyc

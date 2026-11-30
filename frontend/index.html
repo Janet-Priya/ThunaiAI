@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thunai · CompanionAI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%231f5c5a'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23e0a21b'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f6efe3; --paper2:#efe5d3; --ink:#2a2320; --mute:#7b6f63; --line:#e1d4bd;
+  --teal:#1f5c5a; --teal2:#2f7a77; --gold:#e0a21b; --clay:#b5482a; --rose:#ecd3c6; --card:#fffaf1;
+  --serif:"Fraunces","Noto Serif Tamil","Iowan Old Style",Georgia,serif;
+  --sans:"Noto Sans Tamil",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(circle at 1px 1px,#d9c9ac 1.1px,transparent 1.2px);background-size:26px 26px}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;max-width:760px;margin:0 auto}
+.brand{font-family:var(--serif);font-size:22px;letter-spacing:.01em;color:var(--teal);display:flex;align-items:baseline;gap:8px}
+.brand small{font-family:var(--sans);font-size:12px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+nav{display:flex;gap:2px;background:var(--paper2);padding:4px;border-radius:999px}
+nav button{border:0;background:transparent;padding:8px 16px;border-radius:999px;font:inherit;font-size:14px;color:var(--mute);cursor:pointer}
+nav button.on{background:var(--teal);color:#fff}
+#banner{background:var(--rose);color:#6b2a14;text-align:center;font-size:14px;padding:9px 14px}
+main{max-width:760px;margin:0 auto;padding:6px 20px 60px}
+section{display:none}section.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0}
+.greet{text-align:center;margin:18px 0 0}
+.greet .ta{font-family:var(--serif);font-size:40px;line-height:1.15;color:var(--teal)}
+.greet .sub{color:var(--mute);margin-top:6px;font-size:16px}
+
+/* orb */
+.stage{position:relative;height:320px;display:grid;place-items:center;margin-top:22px}
+.ring{position:absolute;border-radius:50%;border:1.5px solid var(--teal2);opacity:.25;transition:transform .08s linear}
+.r1{width:230px;height:230px}.r2{width:270px;height:270px;opacity:.16}.r3{width:310px;height:310px;opacity:.09}
+.idle .ring{animation:breathe 5s ease-in-out infinite}.idle .r2{animation-delay:.6s}.idle .r3{animation-delay:1.2s}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.orb{position:relative;width:184px;height:184px;border-radius:50%;border:0;cursor:pointer;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#3f8c88,var(--teal) 62%,#154240);
+  box-shadow:0 18px 40px #1f5c5a40,inset 0 -10px 24px #0a2a2866;transition:transform .08s linear}
+.orb svg{width:54px;height:54px}
+.orb .lbl{display:block;font-size:13px;letter-spacing:.06em;margin-top:6px;opacity:.9}
+.orb.rec{background:radial-gradient(circle at 35% 30%,#e2735a,var(--clay) 62%,#7c2c15);box-shadow:0 18px 40px #b5482a55}
+.orb.busy{background:radial-gradient(circle at 35% 30%,#e9b94c,var(--gold) 62%,#a8740a);cursor:progress}
+.state{text-align:center;color:var(--mute);min-height:24px;font-size:15px}
+
+/* conversation */
+.said{margin:22px 0 10px}
+.cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.heard{font-family:var(--serif);font-size:30px;line-height:1.35;padding:0 4px}
+.heard.dim{color:var(--mute)}
+.fix{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.reply{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;position:relative}
+.reply:before{content:"";position:absolute;left:28px;top:-9px;width:16px;height:16px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.reply p{font-family:var(--serif);font-size:25px;line-height:1.5;margin:0}
+.reply p span{opacity:0;transition:opacity .5s}.reply p span.on{opacity:1}
+.threads{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.thread{font-size:13px;color:var(--teal);background:#e3efe9;border-radius:999px;padding:6px 12px;display:flex;gap:6px;align-items:center;max-width:100%}
+.thread svg{flex:none}
+.disclaimer{margin-top:26px;text-align:center;font-size:13px;color:var(--mute)}
+
+/* messages */
+.lead{color:var(--mute);line-height:1.55;margin:8px 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.steps{display:flex;gap:6px;margin-bottom:18px}
+.steps i{flex:1;height:4px;border-radius:4px;background:var(--line);position:relative;font-style:normal}.steps i.on{background:var(--teal)}
+.steps.lbl{margin-bottom:30px}.steps.lbl i::after{content:attr(data-l);position:absolute;top:10px;left:0;font-size:13px;color:var(--mute);white-space:nowrap}.steps.lbl i.on::after{color:var(--teal);font-weight:600}
+.q{font-family:var(--serif);font-size:26px;margin-bottom:12px}
+.txt{width:100%;padding:14px 16px;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px}
+.choices{display:grid;gap:10px}
+.choice{display:flex;gap:14px;align-items:center;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;cursor:pointer;font:inherit;color:var(--ink)}
+.choice.on{border-color:var(--teal);background:#eaf3ef}
+.choice b{display:block;font-size:16px}.choice span{font-size:13px;color:var(--mute)}
+.choice svg{flex:none;color:var(--teal)}
+.btn{border:0;border-radius:999px;padding:13px 22px;font:inherit;font-size:16px;cursor:pointer;background:var(--teal);color:#fff}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.rowb{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.mini{width:92px;height:92px;font-size:0}.mini svg{width:34px;height:34px}
+.review{background:var(--paper2);border-radius:16px;padding:14px 16px;font-size:16px;line-height:1.6}
+.letters{display:grid;gap:12px;margin-top:22px}
+.letter{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px 18px 18px 18px;padding:16px 18px 14px 64px}
+.seal{position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--gold);box-shadow:0 2px 6px #0003}
+.seal.done{background:var(--teal)}
+.letter h4{font-family:var(--serif);font-size:20px;margin:0 0 2px;font-weight:500}
+.letter .meta{font-size:13px;color:var(--mute)}
+.letter .tr{font-size:14px;margin-top:8px;color:#4a4036;line-height:1.5}
+.letter .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:none}
+
+/* caregiver */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile .n{font-family:var(--serif);font-size:34px;line-height:1.1}
+.tile .l{font-size:12px;color:var(--mute);margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
+.card h3{font-size:19px;margin-bottom:10px}
+svg text{font-family:var(--sans)}
+#tbox{display:flex;gap:8px;margin-top:10px}#tbox[hidden]{display:none}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:var(--paper2);border-radius:999px;padding:6px 12px;font-size:14px}
+.al{display:flex;gap:10px;padding:10px 12px;border-radius:12px;margin:8px 0;background:#f9e4dc;font-size:14px;line-height:1.4}
+.al.soft{background:#efe7d4}
+.al b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--clay)}
+.ladder{display:flex;align-items:center;margin:14px 0 6px}
+.lv{flex:1;text-align:center;font-size:12px;color:var(--mute);position:relative}
+.lv i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 6px;background:var(--line);position:relative;z-index:1}
+.lv.on i{background:var(--gold)}.lv.end.on i{background:var(--teal)}
+.lv:not(:last-child):after{content:"";position:absolute;left:50%;right:-50%;top:10px;height:2px;background:var(--line)}
+.who{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin-top:10px}
+@media(max-width:520px){.greet .ta{font-size:32px}.heard{font-size:25px}.reply p{font-size:22px}.tiles{gap:8px}.tile .n{font-size:28px}header{padding:12px}nav button{padding:8px 11px;font-size:13px}.brand small{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header>
+  <div class="brand">துணை <small>Thunai · CompanionAI</small></div>
+  <nav aria-label="Sections"><button class="on" data-t="p">Talk</button><button data-t="l">Messages</button><button data-t="c">Care team</button><button data-t="i">Import</button></nav>
+</header>
+<div id="banner" hidden></div>
+<main>
+
+<section id="p" class="on">
+  <div class="card" id="sample" hidden style="text-align:center;margin-top:12px">
+    <div class="cap" style="margin-bottom:8px">Sample · recorded earlier with API keys · not a live conversation</div>
+    <div class="lead" style="margin:0 0 12px;font-size:15px">No key is set here, so you can't talk live. Hear a real conversation captured with keys: Tamil, memory recall, and a safe redirect for a medical question.</div>
+    <button class="btn gold" id="splay">▶ Play sample conversation</button>
+  </div>
+  <div class="greet"><div class="ta" id="hello">வணக்கம்</div><div class="sub" id="hsub">Tap the circle and tell me how you are. தமிழ் or English.</div></div>
+  <div class="stage idle" id="stage">
+    <div class="ring r3" id="r3"></div><div class="ring r2" id="r2"></div><div class="ring r1" id="r1"></div>
+    <button class="orb" id="mic" aria-label="Speak to Thunai">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span class="lbl" id="orblbl">SPEAK</span>
+    </button>
+  </div>
+  <div class="state" id="pst"></div>
+  <div style="text-align:center;margin-top:4px"><button class="chip" id="ttog" onclick="$('tbox').hidden=!$('tbox').hidden;if(!$('tbox').hidden)$('ttxt').focus()">Prefer to type?</button></div>
+  <form id="tbox" hidden onsubmit="return sendText(event)"><input class="txt" id="ttxt" style="margin:0" placeholder="Type in தமிழ் or English" autocomplete="off"><button class="btn" type="submit">Send</button></form>
+  <div class="card" id="flowcard" hidden>
+    <div class="cap">Message for someone you love</div>
+    <div class="steps" id="fsteps"></div>
+    <div id="fdetail" style="font-size:16px;line-height:1.6"></div>
+    <div id="fhint" class="note" style="margin-top:8px"></div>
+    <audio id="fplay" controls hidden style="width:100%;margin-top:10px"></audio>
+    <div class="rowb"><button class="chip" id="fcancel">Cancel this message</button></div>
+  </div>
+  <div id="conv" hidden>
+    <div class="said"><div class="cap">I heard you say</div><div class="heard" id="heard"></div>
+      <button class="fix" id="fix">Not quite. Let me say it again</button></div>
+    <div class="reply"><div class="cap">Thunai</div><p id="bot"></p><div class="threads" id="mems"></div></div>
+  </div>
+  <div class="disclaimer">Thunai is a companion, not a doctor. For anything about your health, please ask your care team.</div>
+</section>
+
+<section id="l">
+  <h2 style="font-size:32px;margin-top:10px">Messages for the people you love</h2>
+  <p class="lead">Only if you wish. You choose who hears it and when, and you can change or delete it any time. This is a legacy message, not a legal will. Only your own recording or your own written words are ever delivered.</p>
+  <div class="panel" id="flow">
+    <div class="steps lbl"><i id="s1" class="on" data-l="1 · Who"></i><i id="s2" data-l="2 · When"></i><i id="s3" data-l="3 · Your message"></i><i id="s4" data-l="4 · Check"></i></div>
+    <div id="st1">
+      <div class="q">Who is this message for?</div>
+      <input class="txt" id="rec" placeholder="For example: Priya, my daughter" autocomplete="off">
+      <input class="txt" id="con" placeholder="Their email or phone (optional)" autocomplete="off">
+      <div class="rowb"><button class="btn" onclick="go(2)">Next</button></div>
+    </div>
+    <div id="st2" hidden>
+      <div class="q">When should they receive it?</div>
+      <div class="choices">
+        <button class="choice on" data-v="date"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>On a day</b><span>A birthday, an anniversary, a chosen date</span></div></button>
+        <button class="choice" data-v="event"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg><div><b>On an occasion</b><span>Her wedding day, a first grandchild</span></div></button>
+        <button class="choice" data-v="absence"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>If I can't be reached</b><span>Only after check-ins and two people I trust both confirm</span></div></button>
+      </div>
+      <input class="txt" id="tv" style="margin-top:12px" placeholder="Date like 2027-03-14, or the occasion">
+      <div class="rowb"><button class="btn ghost" onclick="go(1)">Back</button><button class="btn" onclick="go(3)">Next</button></div>
+    </div>
+    <div id="st3" hidden>
+      <div class="q">Say it in your own words</div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <button class="orb mini" id="lmic" aria-label="Record message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <div class="state" id="lst" style="text-align:left">Tap to start. Tap again when you are done.</div>
+      </div>
+      <audio id="lprev" controls hidden style="width:100%;margin-top:14px"></audio>
+      <button class="chip" id="wtog" style="margin-top:14px" onclick="toggleWrite()">Prefer to write it instead?</button>
+      <div id="wbox" hidden><textarea class="txt" id="wtxt" rows="6" style="margin-top:10px;font-family:var(--serif);font-size:20px;line-height:1.5" placeholder="Write in தமிழ் or English. It will be delivered exactly as you write it."></textarea></div>
+      <div class="rowb"><button class="btn ghost" onclick="go(2)">Back</button><button class="btn" id="toRev" hidden onclick="go(4)">Next</button></div>
+    </div>
+    <div id="st4" hidden>
+      <div class="q">Is everything right?</div>
+      <div class="review" id="review"></div>
+      <div class="rowb"><button class="btn ghost" onclick="go(3)">Record again</button><button class="btn gold" id="lsave">Yes, keep this message</button></div>
+    </div>
+  </div>
+  <div class="letters" id="llist"></div>
+</section>
+
+<section id="c">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><h2 style="font-size:32px" id="ctitle">Wellbeing</h2><button class="chip" onclick="loadC()">Refresh</button></div>
+  <div class="tiles">
+    <div class="tile"><div class="n" id="tToday">–</div><div class="l">Mood today (of 10)</div></div>
+    <div class="tile"><div class="n" id="tAvg">–</div><div class="l">14-day average</div></div>
+    <div class="tile"><div class="n" id="tAl">0</div><div class="l">Alerts to review</div></div>
+  </div>
+  <div class="card"><h3>Mood over two weeks</h3><div id="chart"></div></div>
+  <div class="card"><h3>What she has been talking about</h3><div class="tags" id="topics"></div></div>
+  <div class="card"><h3>Alerts</h3><div id="alerts"></div></div>
+  <div class="card"><h3>Safeguard for legacy messages</h3>
+    <div class="lead" style="margin:0 0 6px;font-size:14px">Being quiet is never treated as an emergency on its own. Check-ins escalate, then <b>both</b> trusted people must confirm before anything is delivered.</div>
+    <div class="ladder" id="ladder"></div>
+    <div class="who" id="who"></div>
+    <div class="rowb"><button class="btn gold" onclick="sim()">Simulate 30 days of silence</button><button class="btn ghost" onclick="esc()">Next check-in</button></div>
+  </div>
+  <div class="foot" id="gb"></div>
+</section>
+
+<section id="i">
+  <h2 style="font-size:32px;margin-top:10px">Build the story from voice notes</h2>
+  <p class="lead">Upload recordings of the patient talking, in order. Each one is transcribed, understood and filed on the day you choose: what she said goes into memory, the people and fears into the graph, and her mood onto the care team chart. All recordings should be simulated or consented; nothing is sent anywhere except the speech and language services you have configured.</p>
+  <div class="note" id="inote" hidden style="background:var(--rose);color:#6b2a14;padding:10px 14px;border-radius:12px;margin-bottom:12px">Voice AI key not set. Add GROQ_API_KEY to .env to import voice notes.</div>
+  <div class="panel">
+    <div class="q" style="font-size:22px">Who is this for?</div>
+    <input class="txt" id="iname" placeholder="Patient's first name" autocomplete="off">
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;margin:6px 0 14px"><input type="checkbox" id="iclear" checked style="margin-top:4px"><span>Replace the sample patient's story with these recordings (clears the sample memories, graph, mood chart and alerts)</span></label>
+    <input type="file" id="ifiles" accept="audio/*" multiple hidden>
+    <button class="btn ghost" onclick="$('ifiles').click()">Choose audio files</button>
+    <div class="note" style="margin-top:6px">Name them 01, 02, 03… so they sort in order. m4a, mp3, wav, webm or ogg, up to 15 MB each.</div>
+    <div id="irows" style="margin-top:12px"></div>
+    <div class="rowb"><button class="btn gold" id="irun" hidden>Process recordings</button></div>
+  </div>
+  <div id="iout" style="margin-top:14px"></div>
+</section>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc_=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let me={name:''};
+/* ---------- boot ---------- */
+fetch('/api/health').then(r=>r.json()).then(h=>{if(!h.groq){$('sample').hidden=false;$('banner').hidden=false;$('banner').textContent='Voice AI key not set. Add GROQ_API_KEY to .env to enable conversation. The care-team view and messages still work.'}}).catch(()=>{});
+fetch('/api/profile').then(r=>r.json()).then(p=>{me=p;const h=new Date().getHours();
+  const g=h<12?'காலை வணக்கம்':h<17?'மதிய வணக்கம்':h<21?'மாலை வணக்கம்':'வணக்கம்';
+  $('hello').textContent=p.name?g+', '+p.name:g;
+  if(p.name)$('ctitle').textContent=p.name+"'s wellbeing"}).catch(()=>{});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t).classList.add('on');
+  if(b.dataset.t=='c')loadC();if(b.dataset.t=='l')loadL()});
+
+/* ---------- recording with live level ---------- */
+async function record(btn,onLevel,onDone){
+  if(btn._r){btn._r.stop();return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){alert('The microphone needs permission, and this page must be opened on localhost or HTTPS.');return}
+  const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=256;
+  ac.createMediaStreamSource(s).connect(an);const buf=new Uint8Array(an.frequencyBinCount);let live=true;
+  (function tick(){if(!live)return;an.getByteFrequencyData(buf);let v=0;for(const x of buf)v+=x;onLevel(Math.min(1,v/buf.length/90));requestAnimationFrame(tick)})();
+  const chunks=[],r=new MediaRecorder(s);btn._r=r;btn.classList.add('rec');
+  r.ondataavailable=e=>chunks.push(e.data);
+  r.onstop=()=>{live=false;ac.close();s.getTracks().forEach(t=>t.stop());btn._r=null;btn.classList.remove('rec');onLevel(0);onDone(new Blob(chunks,{type:r.mimeType}))};
+  r.start();
+}
+const lvl=v=>{['r1','r2','r3'].forEach((id,i)=>{$(id).style.transform=`scale(${1+v*(.18-i*.04)})`});$('mic').style.transform=`scale(${1+v*.08})`};
+
+/* ---------- Talk ---------- */
+const FLOW_STEPS=['recipient','when','record','confirm'],FLOW_LBL={recipient:'Who',when:'When',record:'Your message',confirm:'Check'};
+function renderFlow(j){
+  const f=j.flow;flowState=f?f.state:'idle';if(!f||f.state==='idle'){
+    $('flowcard').hidden=true;
+    if(j.saved){$('pst').textContent='Saved. Find it under Messages.';loadL()}return}
+  $('flowcard').hidden=false;
+  const at=FLOW_STEPS.indexOf(f.state);
+  $('fsteps').innerHTML=FLOW_STEPS.map((x,i)=>`<i class="${i<=at?'on':''}" title="${FLOW_LBL[x]}"></i>`).join('');
+  const w={absence:'Only if I cannot be reached, after check-ins and when two people I trust both confirm',date:'On '+(f.trigger_value||''),event:'On this occasion: '+(f.trigger_value||'')}[f.trigger_type]||'';
+  $('fdetail').innerHTML=(f.recipient?`<div>For <b>${esc_(f.recipient)}</b></div>`:'')+(w?`<div>${esc_(w)}</div>`:'')+
+    (f.state==='confirm'&&f.transcript?`<div style="font-family:var(--serif);font-size:19px;margin-top:8px;white-space:pre-wrap">“${esc_(f.transcript)}”</div>`:'');
+  $('fhint').textContent={recipient:'Say who it is for.',when:'Say a day, an occasion, or "only if something happens to me".',
+    record:'Tap the circle and say your message, tap again when done. Or type it below.',confirm:'Listen to your recording, then say yes to keep it or no to start again.'}[f.state]||'';
+  const pl=$('fplay');if(f.state==='confirm'&&f.has_audio){pl.hidden=false;pl.src='/api/legacy/draft-audio?'+Date.now()}else{pl.hidden=true;pl.removeAttribute('src')}
+}
+$('fcancel').onclick=async()=>{flowState='idle';$('orblbl').textContent='SPEAK';await fetch('/api/legacy/flow/cancel',{method:'POST'});$('flowcard').hidden=true;$('pst').textContent='Cancelled. Nothing was saved.'};
+function showTurn(j){
+  $('conv').hidden=false;$('heard').textContent=j.heard||'…';$('heard').classList.toggle('dim',!j.heard);
+  reveal(j.reply);
+  $('mems').innerHTML=(j.memories||[]).slice(0,3).map(m=>`<div class="thread"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c4-8 12 8 16 0"/></svg>I remembered: ${esc_(m)}</div>`).join('');
+  $('pst').textContent=j.status=='unclear'?'I could not hear that well. Please try again.':'';
+  renderFlow(j);
+  new Audio(j.audio_url).play().catch(()=>{});
+}
+function reveal(text){const p=$('bot');p.innerHTML='';
+  const w=text.split(/(\s+)/);w.forEach(t=>{const s=document.createElement('span');s.textContent=t;p.appendChild(s)});
+  [...p.children].forEach((s,i)=>setTimeout(()=>s.classList.add('on'),i*75))}
+let flowState='idle';
+function setBusy(b){$('mic').classList.toggle('busy',b);$('stage').classList.toggle('idle',!b);$('orblbl').textContent=b?'LISTENING…':(flowState==='record'?'SAY YOUR MESSAGE':'SPEAK')}
+$('mic').onclick=()=>{
+  if($('mic').classList.contains('busy'))return;
+  if(!$('mic')._r){$('orblbl').textContent=flowState==='record'?'TAP WHEN DONE':'TAP WHEN DONE';$('stage').classList.remove('idle');$('pst').textContent='I am listening…'}
+  record($('mic'),lvl,async blob=>{
+    setBusy(true);$('pst').textContent='One moment…';
+    const fd=new FormData();fd.append('audio',blob,'a.webm');
+    try{const r=await fetch('/api/turn',{method:'POST',body:fd});
+      if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+      const j=await r.json();
+      showTurn(j);
+    }catch(e){$('pst').textContent=e.message}
+    setBusy(false);$('stage').classList.add('idle');
+  });
+};
+async function sendText(e){e.preventDefault();const t=$('ttxt').value.trim();if(!t)return false;$('ttxt').value='';
+  setBusy(true);$('pst').textContent='One moment…';const fd=new FormData();fd.append('text',t);
+  try{const r=await fetch('/api/turn',{method:'POST',body:fd});if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(x){}throw new Error(m)}
+    const j=await r.json();showTurn(j)}
+  catch(x){$('pst').textContent=x.message}setBusy(false);$('stage').classList.add('idle');return false}
+let sampleRun=0;
+$('splay').onclick=async()=>{
+  const run=++sampleRun;$('splay').disabled=true;$('splay').textContent='Playing sample…';
+  let d;try{d=await (await fetch('sample/sample.json')).json()}catch(e){$('splay').textContent='Sample unavailable';return}
+  for(const t of d.turns){if(run!==sampleRun)return;
+    $('conv').hidden=false;$('heard').textContent=t.heard;$('heard').classList.remove('dim');reveal(t.reply);
+    $('mems').innerHTML=(t.memories||[]).slice(0,3).map(m=>`<div class="thread"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c4-8 12 8 16 0"/></svg>I remembered: ${esc_(m)}</div>`).join('');
+    $('pst').textContent='Sample · '+(t.status=='medical_redirect'?'medical question, safely redirected':t.language=='ta'?'Tamil':'English');
+    await new Promise(res=>{const a=new Audio(t.audio);a.onended=res;a.onerror=res;a.play().catch(()=>setTimeout(res,6000))});
+    await new Promise(r=>setTimeout(r,1500))}
+  $('pst').textContent='End of sample.';$('splay').disabled=false;$('splay').textContent='▶ Play again'};
+$('fix').onclick=()=>{$('pst').textContent='Of course. Tap the circle and say it again.'};
+
+/* ---------- Messages flow ---------- */
+let kind='date',lblob=null,writing=false;
+document.querySelectorAll('.choice').forEach(c=>c.onclick=()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('on'));c.classList.add('on');kind=c.dataset.v;
+  $('tv').hidden=kind=='absence'});
+function toggleWrite(){writing=!writing;$('wbox').hidden=!writing;$('wtog').textContent=writing?'Record my voice instead':'Prefer to write it instead?';
+  document.querySelector('#st3 > div[style*="flex"]').hidden=writing;$('lprev').hidden=writing||!lblob;
+  $('toRev').hidden=writing?false:!lblob;if(writing)$('wtxt').focus()}
+function go(n){
+  if(n==4&&writing&&!$('wtxt').value.trim()){$('wtxt').focus();return}
+  if(n==2&&!$('rec').value.trim()){$('rec').focus();$('rec').style.borderColor='var(--clay)';return}
+  for(let i=1;i<=4;i++){$('st'+i).hidden=i!=n;$('s'+i).classList.toggle('on',i<=n)}
+  if(n==4){const w={date:'on',event:'on the occasion:',absence:'only if I cannot be reached, and two people I trust both confirm'}[kind];
+    $('review').innerHTML=`For <b>${esc_($('rec').value)}</b><br>Delivered ${w} <b>${kind=='absence'?'':esc_($('tv').value||'—')}</b><br>${writing?`<div style="font-family:var(--serif);font-size:19px;margin-top:8px;white-space:pre-wrap">${esc_($('wtxt').value)}</div>`:''}<small style="color:var(--mute)">${writing?'This is your own written message.':'Listen again above if you wish.'} You can edit or delete it any time.</small>`}}
+$('lmic').onclick=()=>record($('lmic'),v=>{$('lmic').style.transform=`scale(${1+v*.12})`},b=>{
+  lblob=b;$('lprev').hidden=false;$('lprev').src=URL.createObjectURL(b);$('toRev').hidden=false;$('lst').textContent='Recorded. Listen to it, then continue.'});
+$('lmic').addEventListener('click',()=>{if($('lmic')._r)$('lst').textContent='Recording… tap again when you are done.'});
+$('lsave').onclick=async()=>{
+  const fd=new FormData();fd.append('recipient',$('rec').value);fd.append('contact',$('con').value);
+  fd.append('trigger_type',kind);fd.append('trigger_value',kind=='absence'?'':$('tv').value);fd.append('confirmed','true');if(writing)fd.append('message_text',$('wtxt').value);else fd.append('audio',lblob,'m.webm');
+  $('lsave').disabled=true;const r=await fetch('/api/legacy',{method:'POST',body:fd});$('lsave').disabled=false;
+  if(r.ok){$('rec').value='';$('con').value='';$('tv').value='';$('wtxt').value='';lblob=null;$('lprev').hidden=true;$('toRev').hidden=true;if(writing)toggleWrite();go(1);loadL()}else alert('Could not save. Please try again.')};
+const seal=d=>`<div class="seal ${d?'done':''}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d?'M5 12l4 4 10-10':'M4 8l8 6 8-6M4 8v10h16V8'}"/></svg></div>`;
+const when=r=>({date:'On '+(r.trigger_value||'a chosen day'),event:'On '+(r.trigger_value||'an occasion'),absence:'If I cannot be reached (two trusted people must confirm)'}[r.trigger_type]);
+async function loadL(){const rows=await (await fetch('/api/legacy')).json();
+  $('llist').innerHTML=rows.length?rows.map(r=>`<div class="letter">${seal(r.status=='delivered')}<h4>For ${esc_(r.recipient)}</h4>
+    <div class="meta">${esc_(when(r))} · ${r.has_audio?'voice':'written'} · ${r.status=='delivered'?'delivered':'sealed'}</div>
+    ${r.transcript?`<div class="tr">“${esc_(r.transcript)}”</div>`:''}
+    <div class="acts"><button class="chip" onclick="edit('${r.id}')">Change when</button><button class="chip" onclick="del('${r.id}')">Delete</button>
+    ${r.trigger_type!='absence'&&r.status!='delivered'?`<button class="chip" onclick="rel('${r.id}')">Demo: deliver now</button>`:''}
+    ${r.status=='delivered'?`<a class="chip" href="/r/${r.token}" target="_blank">Open recipient page</a>`:''}</div></div>`).join(''):'<p class="lead" style="text-align:center">No messages yet. Whenever you are ready.</p>'}
+async function del(i){if(confirm('Delete this message?')){await fetch('/api/legacy/'+i,{method:'DELETE'});loadL()}}
+async function rel(i){await fetch('/api/legacy/'+i+'/release-now',{method:'POST'});loadL()}
+async function edit(i){const v=prompt('New date or occasion');if(v===null)return;const fd=new FormData();fd.append('trigger_value',v);await fetch('/api/legacy/'+i,{method:'PATCH',body:fd});loadL()}
+
+/* ---------- Care team ---------- */
+const mc=s=>{const t=Math.max(0,Math.min(1,(s-2)/7));const a=[181,72,42],b=[31,92,90];return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(',')})`};
+function drawChart(d){
+  if(!d.length){$('chart').innerHTML='<div class="foot">No data yet</div>';return}
+  const W=680,H=230,L=30,R=12,T=14,B=30,x=i=>L+i*(W-L-R)/Math.max(1,d.length-1),y=v=>T+(10-v)*(H-T-B)/9;
+  let path=`M${x(0)},${y(d[0].score)}`;for(let i=1;i<d.length;i++){const mx=(x(i-1)+x(i))/2;path+=` C${mx},${y(d[i-1].score)} ${mx},${y(d[i].score)} ${x(i)},${y(d[i].score)}`}
+  const area=path+` L${x(d.length-1)},${H-B} L${x(0)},${H-B} Z`;
+  const grid=[2,4,6,8,10].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e1d4bd" stroke-dasharray="2 4"/><text x="${L-8}" y="${y(v)+4}" font-size="11" fill="#7b6f63" text-anchor="end">${v}</text>`).join('');
+  const lab=d.map((p,i)=>i%2==0||i==d.length-1?`<text x="${x(i)}" y="${H-10}" font-size="11" fill="#7b6f63" text-anchor="${i==d.length-1?'end':'middle'}">${p.day.slice(5)}</text>`:'').join('');
+  const dots=d.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.score)}" r="5" fill="${mc(p.score)}" stroke="#fffaf1" stroke-width="2"><title>${p.day}: ${p.score}/10 ${p.labels||''}</title></circle>`).join('');
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mood over two weeks"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5c5a" stop-opacity=".28"/><stop offset="1" stop-color="#1f5c5a" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#g)"/><path d="${path}" fill="none" stroke="#1f5c5a" stroke-width="2.5" stroke-linecap="round"/>${dots}${lab}</svg>`}
+async function loadC(){const j=await (await fetch('/api/caregiver')).json();
+  const e=j.emotions;drawChart(e);
+  $('tToday').textContent=e.length?e[e.length-1].score:'–';
+  $('tAvg').textContent=e.length?(e.reduce((a,b)=>a+b.score,0)/e.length).toFixed(1):'–';
+  $('tAl').textContent=j.alerts.filter(a=>a.kind=='crisis'||a.kind=='distress').length;
+  $('topics').innerHTML=[...new Set(j.topics)].map(t=>`<span class="tag">${esc_(t)}</span>`).join('')||'<span class="foot">Nothing yet</span>';
+  $('alerts').innerHTML=j.alerts.length?j.alerts.map(a=>`<div class="al ${a.kind=='crisis'||a.kind=='distress'?'':'soft'}"><div><b>${esc_(a.kind.replace('_',' '))}</b>${esc_(a.detail)}<br><small style="color:var(--mute)">${esc_(a.ts)}</small></div></div>`).join(''):'<div class="foot" style="text-align:left">All quiet. Nothing needs your attention.</div>';
+  $('gb').textContent='Memory graph: '+j.graph;loadAbs()}
+async function loadAbs(){const a=await (await fetch('/api/absence')).json();const L=['Normal','Check-in 1','Check-in 2','Awaiting both','Delivered'];
+  const done=a.trusted.length&&a.trusted.every(t=>t.confirmed)&&a.level>=3;const at=done?4:a.level;
+  $('ladder').innerHTML=L.map((n,i)=>`<div class="lv ${i<=at?'on':''} ${i==4?'end':''}"><i></i>${n}</div>`).join('');
+  $('who').innerHTML=a.trusted.map(t=>t.confirmed?`<span class="tag" style="background:#e3efe9;color:var(--teal)">✓ ${esc_(t.name)} confirmed</span>`:`<button class="chip" onclick="conf('${t.token}')">Confirm as ${esc_(t.name)}</button>`).join('')}
+async function sim(){await fetch('/api/demo/simulate-absence',{method:'POST'});loadC()}
+async function esc(){await fetch('/api/absence/escalate',{method:'POST'});loadC()}
+async function conf(t){const r=await (await fetch('/api/trusted/confirm/'+t,{method:'POST'})).json();if(r.released.length)alert('Released. Only the recorded message was delivered.');loadC();loadL()}
+
+/* ---------- Import ---------- */
+let ifiles=[];
+fetch('/api/health').then(r=>r.json()).then(h=>{if(!h.groq)$('inote').hidden=false}).catch(()=>{});
+fetch('/api/profile').then(r=>r.json()).then(p=>{if(p.name)$('iname').value=p.name}).catch(()=>{});
+function renderRows(){
+  $('irows').innerHTML=ifiles.map((f,i)=>`<div class="row" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
+    <span style="flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc_(f.file.name)}</span>
+    <label style="font-size:13px;color:var(--mute)">days ago <input type="number" min="0" max="365" value="${f.days}" style="width:64px;padding:6px;border:1px solid var(--line);border-radius:8px" onchange="ifiles[${i}].days=+this.value"></label>
+    <button class="chip" onclick="ifiles.splice(${i},1);renderRows()">Remove</button></div>`).join('');
+  $('irun').hidden=!ifiles.length;$('irun').textContent=`Process ${ifiles.length} recording${ifiles.length==1?'':'s'}`}
+$('ifiles').onchange=e=>{
+  const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const n=fs.length,step=n>1?Math.max(1,Math.floor(13/(n-1))):0;
+  ifiles=fs.map((file,i)=>({file,days:(n-1-i)*step}));renderRows();e.target.value=''};
+$('irun').onclick=async()=>{
+  const name=$('iname').value.trim();if(!name){$('iname').focus();return}
+  const clear=$('iclear').checked;
+  if(clear&&!confirm('This replaces the sample patient\'s memories, graph, mood chart and alerts with your recordings. Continue?'))return;
+  $('irun').disabled=true;$('iout').innerHTML='';
+  const fd=new FormData();fd.append('name',name);fd.append('clear',clear);fd.append('confirm',clear);
+  let r=await fetch('/api/import/start',{method:'POST',body:fd});
+  if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(e){}$('iout').innerHTML=`<div class="al"><div>${esc_(m)}</div></div>`;$('irun').disabled=false;return}
+  for(let i=0;i<ifiles.length;i++){
+    const card=document.createElement('div');card.className='card';card.innerHTML=`<div class="cap">Recording ${i+1} · ${esc_(ifiles[i].file.name)}</div><div class="foot" style="text-align:left">Listening and understanding…</div>`;$('iout').appendChild(card);
+    const f=new FormData();f.append('audio',ifiles[i].file,ifiles[i].file.name);f.append('days_ago',ifiles[i].days);
+    try{const r=await fetch('/api/import/clip',{method:'POST',body:f});
+      if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+      const j=await r.json();
+      if(!j.ok){card.innerHTML+=`<div class="al soft"><div>${esc_(j.reason)}</div></div>`;card.querySelector('.foot').remove();continue}
+      card.innerHTML=`<div class="cap">Recording ${i+1} · ${esc_(j.day)}</div>
+        <div style="font-family:var(--serif);font-size:20px;line-height:1.4">${esc_(j.heard)}</div>
+        ${j.language=='ta'&&j.english?`<div class="note" style="margin-top:4px">${esc_(j.english)}</div>`:''}
+        <div class="tags" style="margin-top:10px"><span class="tag" style="background:${mc(+j.score||5)};color:#fff">${esc_(j.emotion||'')} · ${esc_(j.score)}/10</span>
+        ${j.topic?`<span class="tag">${esc_(j.topic)}</span>`:''}${j.risk?'<span class="tag" style="background:#f9e4dc;color:var(--clay)">distress flagged</span>':''}${j.medical_question?'<span class="tag" style="background:#efe7d4">medical question: redirect</span>':''}${j.confident?'':'<span class="tag" style="background:#efe7d4">low confidence: please check</span>'}</div>
+        ${(j.facts||[]).map(x=>`<div class="thread" style="margin-top:8px">remembered: ${esc_(x)}</div>`).join('')}
+        ${(j.relations||[]).map(x=>`<div class="note">graph: ${esc_(x.join(' → '))}</div>`).join('')}`;
+    }catch(e){card.innerHTML+=`<div class="al"><div>${esc_(e.message)}</div></div>`;card.querySelector('.foot')?.remove()}}
+  $('iout').insertAdjacentHTML('beforeend','<div class="rowb"><button class="btn" onclick="document.querySelector(\'nav button[data-t=c]\').click()">See the care team view</button></div>');
+  $('irun').disabled=false;fetch('/api/profile').then(r=>r.json()).then(p=>{me=p;if(p.name)$('ctitle').textContent=p.name+"\'s wellbeing"})};
+</script></body></html>
